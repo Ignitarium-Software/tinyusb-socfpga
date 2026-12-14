@@ -62,7 +62,7 @@ static inline uint8_t get_endpoint_dir(uint8_t ep_addr) {
  * @return  endpoint number
  */
 static inline uint8_t get_endpoint_num(uint8_t ep_addr) {
-  return (uint8_t)(ep_addr & 0x3U);
+  return (uint8_t)(ep_addr & 0xFU);
 }
 
 /*
