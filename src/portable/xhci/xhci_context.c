@@ -321,12 +321,13 @@ void update_xhc_slot_context(struct xhci_data *xhci_ptr, uint8_t ep_dci) {
 }
 
 void display_xhci_device_params(struct xhci_device_data *dev_data) {
-  char const *dev_speed[] = {"Null", "Low Speed", "Full Speed", "High Speed"};
+  char const *dev_speed[] = {"Null", "Low Speed", "Full Speed", "High Speed", "Super Speed"};
 
   TU_LOG2("Device address : %d\r\n", dev_data->dev_addr);
   TU_LOG2("Device Slot: %d\r\n", dev_data->slot_id);
   TU_LOG2("Device rh port: %d\r\n", dev_data->rh_port);
-  TU_LOG2("Device speed : %s\r\n", dev_speed[dev_data->dev_speed]);
+  TU_LOG2("Device speed : %s\r\n", (dev_data->dev_speed < TU_ARRAY_SIZE(dev_speed)) ?
+          dev_speed[dev_data->dev_speed] : "Unknown");
 
   /* Suppressing unused variable warning when not using TU_LOG2 logs. */
   (void)dev_data;
