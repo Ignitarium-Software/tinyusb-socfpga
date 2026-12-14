@@ -8,16 +8,18 @@
 #ifndef TUSB_XHCI_API_H_
 #define TUSB_XHCI_API_H_
 
+#include <stdbool.h>
+
 #ifdef __cplusplus
 extern "C" {
 #endif
 
-  //--------------------------------------------------------------------+
-  // API Implemented by XHCI
-  //--------------------------------------------------------------------+
+//--------------------------------------------------------------------+
+// API Implemented by XHCI
+//--------------------------------------------------------------------+
 
-  // Initialize EHCI driver
-  bool xhci_init(void);
+// Initialize xHCI driver
+bool xhci_init(void);
 
 #ifdef __cplusplus
 }
