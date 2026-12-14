@@ -303,10 +303,10 @@ tusb_speed_t hcd_port_speed_get(uint8_t rhport) {
       ret = TUSB_SPEED_HIGH;
       break;
     case 2:
-      ret = TUSB_SPEED_FULL;
+      ret = TUSB_SPEED_LOW;
       break;
     case 1:
-      ret = TUSB_SPEED_LOW;
+      ret = TUSB_SPEED_FULL;
       break;
     default:
       ret = TUSB_SPEED_INVALID;

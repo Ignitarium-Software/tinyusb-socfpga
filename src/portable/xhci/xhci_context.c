@@ -321,7 +321,7 @@ void update_xhc_slot_context(struct xhci_data *xhci_ptr, uint8_t ep_dci) {
 }
 
 void display_xhci_device_params(struct xhci_device_data *dev_data) {
-  char const *dev_speed[] = {"Null", "Low Speed", "Full Speed", "High Speed", "Super Speed"};
+  char const *dev_speed[] = {"Null", "Full Speed", "Low Speed", "High Speed", "Super Speed"};
 
   TU_LOG2("Device address : %d\r\n", dev_data->dev_addr);
   TU_LOG2("Device Slot: %d\r\n", dev_data->slot_id);
