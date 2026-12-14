@@ -11,6 +11,7 @@
 #define TUSB_XHCI_EVENTS_H_
 
 #include <stdbool.h>
+#include "common/tusb_types.h"
 #include "xhci.h"
 #include "xhci_commands.h"
 
@@ -36,6 +37,18 @@ typedef enum {
                                          Endpoint Command and the Transfer Event TRB Transfer Length field is
                                          invalid*/
 } xhci_completion_code_t;
+
+/*
+ * @brief   map a transfer event completion code to the transfer result
+ * @param[in] compl_code completion code of the transfer event
+ * @return  success for success and short packet, stalled for a stall, failed otherwise
+ */
+static inline xfer_result_t xhci_xfer_result(uint32_t compl_code) {
+  if ((compl_code == EVENT_SUCCESS) || (compl_code == EVENT_SHORT_PACKET)) {
+    return XFER_RESULT_SUCCESS;
+  }
+  return (compl_code == (uint32_t) STALL_ERROR) ? XFER_RESULT_STALLED : XFER_RESULT_FAILED;
+}
 
 /* XHCI specific EVENT Identification codes */
 typedef enum {

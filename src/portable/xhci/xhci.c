@@ -469,6 +469,7 @@ void hcd_int_handler(uint8_t rhport, bool in_isr) {
   };
   uint8_t ep_num;
   int ep_dci;
+  xfer_result_t xfer_result;
 
   xhci_event_trb_type_t trb_id;
 
@@ -507,22 +508,16 @@ void hcd_int_handler(uint8_t rhport, bool in_isr) {
         // Short Packet: the device sent less than requested, e.g. a 13-byte MSC CSW read with a
         // full-packet buffer. The transfer ends with an Event Data TRB, so transfer_len is the
         // number of bytes received.
-        if ((tr_event.tc_status_params.compl_code == (uint32_t)EVENT_SUCCESS) ||
-            (tr_event.tc_status_params.compl_code == (uint32_t)EVENT_SHORT_PACKET)) {
-          uint32_t xfer_bytes = tr_event.tc_status_params.transfer_len;
-          ep_dci = (int) event_data.tr_event.tc_ctrl_params.ep_dci;
-          ep_num = DCI2EP[ep_dci - 1];
+        // Stalls and transfer errors are reported too, so the pending request does not wait forever.
+        xfer_result = xhci_xfer_result(tr_event.tc_status_params.compl_code);
+        ep_dci = (int) event_data.tr_event.tc_ctrl_params.ep_dci;
+        ep_num = DCI2EP[ep_dci - 1];
+        if (xfer_result == XFER_RESULT_SUCCESS) {
           handle_endpoint_transfer(ep_dci, ep_num);
-          hcd_event_xfer_complete(device_addr, ep_num, xfer_bytes, XFER_RESULT_SUCCESS,
-                  true);
-        } else {
-          // report stalls and transfer errors so the pending request does not wait forever
-          ep_dci = (int) event_data.tr_event.tc_ctrl_params.ep_dci;
-          ep_num = DCI2EP[ep_dci - 1];
-          hcd_event_xfer_complete(device_addr, ep_num, 0,
-                  (tr_event.tc_status_params.compl_code == (uint32_t)STALL_ERROR) ?
-                  XFER_RESULT_STALLED : XFER_RESULT_FAILED, true);
         }
+        hcd_event_xfer_complete(device_addr, ep_num,
+                (xfer_result == XFER_RESULT_SUCCESS) ? tr_event.tc_status_params.transfer_len : 0U,
+                xfer_result, true);
         break;
 
       case PORT_STATUS_CHANGE_EVENT:
