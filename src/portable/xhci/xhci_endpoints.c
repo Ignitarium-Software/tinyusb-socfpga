@@ -59,7 +59,13 @@ void configure_setup_stage(struct xhci_data *xhci, void *buffer,
   ptr->status = SETUP_STAGE_TRB_LEN;
 
   end_ctrl_flags |=  ((uint32_t) SETUP_STAGE_TRB << 10);
-  end_ctrl_flags |= ((uint32_t) SETUP_STAGE_DIR_IN << 16);
+  if (setup_req->wLength == 0U) {
+    end_ctrl_flags |= ((uint32_t) SETUP_STAGE_NO_DATA << 16);
+  } else if ((setup_req->bmRequestType & TUSB_DIR_IN_MASK) != 0U) {
+    end_ctrl_flags |= ((uint32_t) SETUP_STAGE_DIR_IN << 16);
+  } else {
+    end_ctrl_flags |= ((uint32_t) SETUP_STAGE_DIR_OUT << 16);
+  }
   end_ctrl_flags |=  (1U << IDT_FLAG);
   end_ctrl_flags |= xhci->ep0.pcs_flag;
 
@@ -103,7 +109,12 @@ void configure_setup_stage(struct xhci_data *xhci, void *buffer,
   end_ctrl_flags = 0U;
   end_ctrl_flags |= ((uint32_t)  STATUS_STAGE_TRB << 10);
   end_ctrl_flags |= (1U << IOC_FLAG);
-  end_ctrl_flags |= ((uint32_t)  STATUS_STAGE_DIR_OUT << 16);
+  /* Status stage is IN unless the data stage is IN */
+  if ((setup_req->wLength > 0U) && ((setup_req->bmRequestType & TUSB_DIR_IN_MASK) != 0U)) {
+    end_ctrl_flags |= ((uint32_t)  STATUS_STAGE_DIR_OUT << 16);
+  } else {
+    end_ctrl_flags |= ((uint32_t)  STATUS_STAGE_DIR_IN << 16);
+  }
   end_ctrl_flags |= xhci->ep0.pcs_flag;
 
   ptr->control = end_ctrl_flags;

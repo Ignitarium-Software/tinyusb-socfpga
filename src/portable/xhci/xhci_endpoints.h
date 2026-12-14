@@ -35,6 +35,8 @@
 #define STATUS_STAGE_DIR_IN     (1U) /* !< xhci status stage direction is IN  */
 
 #define DATA_STAGE_DIR_IN       (1U) /* !< xhci data stage direction is IN */
+#define SETUP_STAGE_NO_DATA     (0U) /* !< xhci setup stage has no data stage */
+#define SETUP_STAGE_DIR_OUT     (2U) /* !< xhci setup stage direction is OUT */
 #define SETUP_STAGE_DIR_IN      (3U) /* !< xhci setup stage direction is IN*/
 
 #define ROUNDUP(x, y)      (((x) + (y) - 1U) / (y))
