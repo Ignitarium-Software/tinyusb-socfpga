@@ -10,8 +10,8 @@
 #ifndef TUSB_XHCI_CONTEXT_H_
 #define TUSB_XHCI_CONTEXT_H_
 
+#include <stdbool.h>
 #include "xhci_type.h"
-#include "stdbool.h"
 
 /* MASK and POS for Input control context */
 #define DCI_SLOT_CONTEXT            (1UL) /* !< Select slot context in Input control context */

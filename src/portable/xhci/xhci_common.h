@@ -11,10 +11,11 @@
 #define TUSB_XHCI_COMMON_H_
 
 #include <stdio.h>
+#include "tusb_option.h"
+#include "common/tusb_types.h"
 #include "xhci_socfpga.h"
 #include "xhci.h"
 #include "xhci_events.h"
-#include <common/tusb_types.h>
 
 #define XHCI_SPEED_SS    (4)
 #define XHCI_QUEUE_SZ    (10U)
