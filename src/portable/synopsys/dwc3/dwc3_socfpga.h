@@ -9,6 +9,8 @@
 #define TUSB_DWC3_SOCFPGA_H_
 
 #include <stdint.h>
+#include "common/tusb_common.h"
+#include "dwc3_type.h"
 
 #ifdef __cplusplus
 extern "C" {
