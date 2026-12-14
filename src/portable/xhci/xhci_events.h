@@ -144,6 +144,14 @@ void display_event_trbs(struct xhci_data *xhci);
 xhci_event_trb_t get_xhc_event(struct xhci_data *xhci_ptr);
 
 /*
+ * @brief check whether the event ring holds an event software has not read
+ * @param[in]  xhci_ptr reference to xhci data structure
+ * @return
+ *   true if the TRB at the dequeue pointer carries the consumer cycle state
+ */
+bool xhc_event_pending(struct xhci_data *xhci_ptr);
+
+/*
  * @brief  Get the xhci RH port  link speed
  * @param[in] rhport rh port id of the corresponding port
  */

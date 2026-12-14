@@ -492,55 +492,58 @@ void hcd_int_handler(uint8_t rhport, bool in_isr) {
   xhci->usbsts.eint = 1U;
   runtime->iman.ip = 1U;
 
-  event_data = get_xhc_event(&xhci_handle);
+  // drain every pending event: one interrupt can cover several (e.g. a completion and a detach)
+  while (xhc_event_pending(&xhci_handle)) {
+    event_data = get_xhc_event(&xhci_handle);
 
-  trb_id =
-          (xhci_event_trb_type_t) event_data.event_trb.trb_control_field.
-          trb_type;
+    trb_id =
+            (xhci_event_trb_type_t) event_data.event_trb.trb_control_field.
+            trb_type;
 
-  switch (trb_id) {
-    case TRANSFER_EVENT:
-      tr_event = event_data.tr_event;
-      // Short Packet: the device sent less than requested, e.g. a 13-byte MSC CSW read with a
-      // full-packet buffer. The transfer ends with an Event Data TRB, so transfer_len is the
-      // number of bytes received.
-      if ((tr_event.tc_status_params.compl_code == (uint32_t)EVENT_SUCCESS) ||
-          (tr_event.tc_status_params.compl_code == (uint32_t)EVENT_SHORT_PACKET)) {
-        uint32_t xfer_bytes = tr_event.tc_status_params.transfer_len;
-        ep_dci = (int) event_data.tr_event.tc_ctrl_params.ep_dci;
-        ep_num = DCI2EP[ep_dci - 1];
-        handle_endpoint_transfer(ep_dci, ep_num);
-        hcd_event_xfer_complete(device_addr, ep_num, xfer_bytes, XFER_RESULT_SUCCESS,
-                true);
-      }
-      break;
-
-    case PORT_STATUS_CHANGE_EVENT:
-      psc_event = event_data.psc_event;
-      rh_params = handle_psceg_event(psc_event);
-
-      /* RH port id should be always less than maximum supported port */
-      if ((rh_params.rhport < 1U) || (rh_params.rhport >
-              xhci_handle.xhc_cap_ptr->hcsparams1_params.max_ports)) {
+    switch (trb_id) {
+      case TRANSFER_EVENT:
+        tr_event = event_data.tr_event;
+        // Short Packet: the device sent less than requested, e.g. a 13-byte MSC CSW read with a
+        // full-packet buffer. The transfer ends with an Event Data TRB, so transfer_len is the
+        // number of bytes received.
+        if ((tr_event.tc_status_params.compl_code == (uint32_t)EVENT_SUCCESS) ||
+            (tr_event.tc_status_params.compl_code == (uint32_t)EVENT_SHORT_PACKET)) {
+          uint32_t xfer_bytes = tr_event.tc_status_params.transfer_len;
+          ep_dci = (int) event_data.tr_event.tc_ctrl_params.ep_dci;
+          ep_num = DCI2EP[ep_dci - 1];
+          handle_endpoint_transfer(ep_dci, ep_num);
+          hcd_event_xfer_complete(device_addr, ep_num, xfer_bytes, XFER_RESULT_SUCCESS,
+                  true);
+        }
         break;
-      }
-      if (rh_params.dev_attach_flag == 1) {
-        hcd_event_device_attach(rh_params.rhport, in_isr);
-        update_device_rh_params(&xhci_handle, rh_params);
-      } else if (rh_params.dev_attach_flag == -1) {
-        hcd_event_device_remove(rh_params.rhport, in_isr);
-      } else {
-        /* Nothing to be handled for tinyusb stack */
-      }
-      break;
 
-    case COMMAND_COMPLETION_EVENT:
-      cc_event = event_data.cc_event;
-      xhci_command_event_complete(cc_event);
-      break;
+      case PORT_STATUS_CHANGE_EVENT:
+        psc_event = event_data.psc_event;
+        rh_params = handle_psceg_event(psc_event);
 
-    default: /* do nothing */
-      break;
+        /* RH port id should be always less than maximum supported port */
+        if ((rh_params.rhport < 1U) || (rh_params.rhport >
+                xhci_handle.xhc_cap_ptr->hcsparams1_params.max_ports)) {
+          break;
+        }
+        if (rh_params.dev_attach_flag == 1) {
+          hcd_event_device_attach(rh_params.rhport, in_isr);
+          update_device_rh_params(&xhci_handle, rh_params);
+        } else if (rh_params.dev_attach_flag == -1) {
+          hcd_event_device_remove(rh_params.rhport, in_isr);
+        } else {
+          /* Nothing to be handled for tinyusb stack */
+        }
+        break;
+
+      case COMMAND_COMPLETION_EVENT:
+        cc_event = event_data.cc_event;
+        xhci_command_event_complete(cc_event);
+        break;
+
+      default: /* do nothing */
+        break;
+    }
   }
 
 }

@@ -96,6 +96,7 @@ int init_xhc_event_ring(struct xhci_data *xhci_ptr) {
   tu_memclr(_event_ring_seg, sizeof(_event_ring_seg));
 
   xer_ring->trb_count = XHCI_EVENT_RING_SEG_LENGTH;
+  xer_ring->ccs = 1U;
 
   xer_ring->erst_ptr->seg_addr = (uint64_t)xer_ring->xer_enqueue_ptr;
   /* number of trbs in the segment */

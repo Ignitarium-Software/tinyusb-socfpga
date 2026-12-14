@@ -109,6 +109,17 @@ bool is_xhci_port_reset_end(uint8_t rhport) {
   return true;
 }
 
+bool xhc_event_pending(struct xhci_data *xhci_ptr) {
+  volatile xhci_runtime_regs_t *runtime = (volatile xhci_runtime_regs_t *)(uintptr_t)
+          xhci_ptr->op_regs.xhci_runtime_base;
+  uint64_t erdp_addr = (((uint64_t) runtime->erdp_hi.value << 32) |
+          runtime->erdp_lo.value) & 0xfffffff0UL;
+  xhci_trb_t *event_trb = (xhci_trb_t *)(uint64_t)erdp_addr;
+
+  hcd_dcache_invalidate(event_trb, sizeof(xhci_trb_t));
+  return (event_trb->control & 0x1U) == xhci_ptr->xer_ring.ccs;
+}
+
 xhci_event_trb_t get_xhc_event(struct xhci_data *xhci_ptr) {
   uint64_t erdp_addr;
   volatile xhci_runtime_regs_t *runtime;
@@ -159,15 +170,17 @@ static void erdp_register_update(xer_event_ring_t *xer_ring,
 
   if (trb_count == 0U) {
     erdp_addr = (uint64_t)xer_ring->xer_enqueue_ptr;
-    /* EHB flag */
-    erdp_addr |= 8UL;
     /* reload the event ring trb count to initial value of EP_TRB_SEG_LENGTH */
     xer_ring->trb_count = XHCI_EVENT_RING_SEG_LENGTH;
+    /* the controller flips the cycle bit it writes on every pass of the ring */
+    xer_ring->ccs ^= 1U;
   } else {
     erdp_addr = ((uint64_t) runtime->erdp_hi.value << 32) |
             runtime->erdp_lo.value;
     erdp_addr += 0x10U;
   }
+  /* EHB flag (write-1-to-clear): set on every update so the interrupter can assert again */
+  erdp_addr |= 8UL;
   runtime->erdp_lo.value = (uint32_t) erdp_addr;
   runtime->erdp_hi.value = (uint32_t) (erdp_addr >> 32);
 }

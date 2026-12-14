@@ -69,6 +69,7 @@ typedef struct TU_ATTR_PACKED {
   uint32_t trb_count;         /*!< Number of trbs in the event ring */
   xhci_trb_t *xer_enqueue_ptr;    /*!< xhci event ring enqueue pointer*/
   xhci_erst_entry_t *erst_ptr;      /* !< reference to xhci event ring segment table */
+  uint8_t ccs;                /*!< consumer cycle state: cycle bit of a valid event TRB */
 
 } xer_event_ring_t;
 
