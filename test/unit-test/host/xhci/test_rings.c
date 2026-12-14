@@ -16,12 +16,15 @@
 #define TRB_DIR(trb)   (((trb)->control >> 16) & 3u) // setup TRT (2 bits), data/status DIR (bit 16)
 
 static unsigned dcache_clean_calls;
+static uint32_t dcache_clean_max; // largest single write-back
 static int last_doorbell = -1;
 
 bool hcd_dcache_clean(void const *addr, uint32_t data_size) {
   (void) addr;
-  (void) data_size;
   dcache_clean_calls++;
+  if (data_size > dcache_clean_max) {
+    dcache_clean_max = data_size;
+  }
   return true;
 }
 
@@ -175,8 +178,10 @@ static void test_bulk_ring_wrap(void) {
   for (unsigned i = 0; i < 3u * EP_TRB_SEG_LENGTH / 2u; i++) {
     const uint32_t len = 1u + (i % 512u);
     last_doorbell = -1;
+    dcache_clean_max = 0;
     assert(endpoint_transfer(&xhci, 2, 0, data_buf, len));
     assert(last_doorbell == get_ep_dci(0x02));
+    assert(dcache_clean_max <= sizeof(xhci_trb_t)); // only the TRBs written, not the whole ring
 
     xhci_trb_t *normal = model_next(&m);
     assert(TRB_TYPE(normal) == NORMAL_TRB);
@@ -190,8 +195,8 @@ static void test_bulk_ring_wrap(void) {
     assert(TRB_TYPE(event) == EVENT_DATA_TRB);
     assert(TRB_BIT(event, IOC_FLAG) == 1u);
     assert(TRB_CYCLE(event) == m.cycle);
+    assert(xhci.msc_eps.ep_out.ep_tr_enq_ptr == &m.ring[m.pos == EP_TRB_SEG_LENGTH - 1u ? 0u : m.pos]);
   }
-  assert(xhci.msc_eps.ep_out.pcs_flag == m.cycle);
 }
 
 // DCI = 1 for EP0, 2 * n + direction otherwise, for every endpoint number

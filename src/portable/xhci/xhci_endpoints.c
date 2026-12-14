@@ -193,24 +193,11 @@ static void fill_endpoint_transfer_ring(struct ep_priv *ep_ctx, void *buffer,
   uint32_t bytes_pending;
   uint64_t addr;
   bool last_trb = false;
-  volatile uint32_t c_bit;
 
+  // ep_tr_enq_ptr is the next free TRB: it advances past every TD, so no ring scan is needed
   xhci_trb_t *ptr = ep_ctx->ep_tr_enq_ptr;
   if (ptr == NULL) {
     return;
-  }
-
-  while (true) {
-    if (is_link_trb(ptr) == 1) {
-      ptr = get_next_trb_segment(ptr, &ep_ctx->pcs_flag);
-    }
-
-    c_bit = (ptr->control & 0x00000001U);
-    if (c_bit == ep_ctx->pcs_flag) {
-      ptr = ptr + 1;
-    } else {
-      break;
-    }
   }
 
   trb_transfer_len = 0U;
@@ -257,6 +244,7 @@ static void fill_endpoint_transfer_ring(struct ep_priv *ep_ctx, void *buffer,
     ptr->buffer = addr;
     ptr->status = status_field;
     ptr->control = end_ctrl_flags;
+    hcd_dcache_clean(ptr, sizeof(xhci_trb_t));
 
     addr += (uint64_t)trb_transfer_len;
     bytes_pending -= trb_transfer_len;
@@ -277,8 +265,13 @@ static void fill_endpoint_transfer_ring(struct ep_priv *ep_ctx, void *buffer,
   end_ctrl_flags |= (ep_ctx->pcs_flag);
 
   ptr->control = end_ctrl_flags;
-  hcd_dcache_clean(ep_ctx->ep_tr_enq_ptr,
-          EP_TRB_SEG_LENGTH * sizeof(xhci_trb_t));
+  hcd_dcache_clean(ptr, sizeof(xhci_trb_t));
+
+  ptr++;
+  if (is_link_trb(ptr) == 1) {
+    ptr = get_next_trb_segment(ptr, &ep_ctx->pcs_flag);
+  }
+  ep_ctx->ep_tr_enq_ptr = ptr;
 }
 
 /**
