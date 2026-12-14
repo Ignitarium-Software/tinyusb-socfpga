@@ -42,7 +42,7 @@ void configure_setup_stage(struct xhci_data *xhci, void *buffer,
       ptr = get_next_trb_segment(ptr, &xhci->ep0.pcs_flag);
     }
     /* check for Enqueue pointer location */
-    if ((ptr->control & 0x1U) == 1U) {
+    if ((ptr->control & 0x1U) == xhci->ep0.pcs_flag) {
       ptr = ptr + 1;
     } else {
       break;
