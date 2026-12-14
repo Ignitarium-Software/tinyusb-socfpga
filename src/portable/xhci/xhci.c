@@ -132,7 +132,7 @@ bool xhci_init(void) {
 
   TU_ASSERT((xhci_reset() == 0));
 
-  configure_xhci_max_slots();
+  TU_ASSERT((configure_xhci_max_slots() == 0));
 
   alloc_xhci_contexts(&xhci_handle);
 
@@ -274,8 +274,8 @@ static void hcd_dwc3_update_device_address(uint8_t daddr) {
 }
 
 void hcd_port_reset_end(uint8_t rhport) {
-  if (rhport == (uint32_t) SOCFPGA_USB3_HS_PORT) {
-    is_xhci_port_reset_end(rhport);
+  if ((rhport == (uint32_t) SOCFPGA_USB3_HS_PORT) && !is_xhci_port_reset_end(rhport)) {
+    return;
   }
 
   if (!hcd_enable_slot()) {
