@@ -397,11 +397,11 @@ bool hcd_edpt_xfer(uint8_t rhport, uint8_t daddr, uint8_t ep_addr, uint8_t * buf
 
   (void)rhport;
   TU_VERIFY(xhci_handle.dev_data.slot_id != 0U); // no slot: the device was never addressed
-  // There is no separate data stage for xHCI controller. Hence skip the tinyusb enumeration step for data stage
-  if (buffer == NULL && (buflen == 0) && (usb_set_config == 0)) {
-    if (usb_set_config == 1) {
-      usb_set_config = 0;
-    }
+  // There is no separate data stage for xHCI controller. Hence skip the tinyusb enumeration step for data stage.
+  // A request with a data stage already ran whole (setup, data, status) from its data stage: its status stage
+  // only completes, it must not send the request again.
+  if (buffer == NULL && (buflen == 0) &&
+      ((usb_set_config == 0) || ((ep_num == 0) && (ctrl_req.wLength != 0)))) {
     hcd_event_xfer_complete(daddr, ep_num, 8, XFER_RESULT_SUCCESS, true);
     return true;
   }
