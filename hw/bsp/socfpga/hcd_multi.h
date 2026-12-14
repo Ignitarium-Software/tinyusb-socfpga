@@ -13,6 +13,8 @@
 #include "common/tusb_common.h"
 #include "host/hcd.h"
 
+#if CFG_TUSB_MCU == OPT_MCU_SOCFPGA
+
 #ifdef __cplusplus
  extern "C" {
 #endif
@@ -97,5 +99,7 @@ extern hcd_driver_t const* const tuh_hcd_drivers[CFG_TUH_HCD_MULTI_COUNT];
 #ifdef __cplusplus
  }
 #endif
+
+#endif // CFG_TUSB_MCU == OPT_MCU_SOCFPGA
 
 #endif
