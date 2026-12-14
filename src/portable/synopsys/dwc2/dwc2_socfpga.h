@@ -246,8 +246,9 @@ TU_ATTR_ALWAYS_INLINE static inline bool dwc2_dcache_clean(void const* addr, uin
 }
 
 TU_ATTR_ALWAYS_INLINE static inline bool dwc2_dcache_invalidate(void const* addr, uint32_t data_size) {
-  const uintptr_t addr32 = (uintptr_t) addr;
-  data_size = round_up_to_cache_line_size(data_size);
+  // round the start down to its cache line, so the range covers every line of the buffer
+  const uintptr_t addr32 = (uintptr_t) addr & ~(uintptr_t) (CFG_TUSB_MEM_DCACHE_LINE_SIZE_DEFAULT - 1);
+  data_size = round_up_to_cache_line_size(data_size + (uint32_t) ((uintptr_t) addr - addr32));
   cache_force_invalidate((uint32_t *) addr32, (int32_t) data_size);
   return true;
 }
