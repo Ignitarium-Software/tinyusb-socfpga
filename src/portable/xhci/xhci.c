@@ -117,8 +117,6 @@ static int xhci_reset(void) {
 }
 
 bool xhci_init(void) {
-  int ret;
-
   TU_ASSERT((register_usb3ISR() == true));
 
   TU_ASSERT((init_hcd_params() == 0));
