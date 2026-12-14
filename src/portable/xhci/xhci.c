@@ -515,6 +515,13 @@ void hcd_int_handler(uint8_t rhport, bool in_isr) {
           handle_endpoint_transfer(ep_dci, ep_num);
           hcd_event_xfer_complete(device_addr, ep_num, xfer_bytes, XFER_RESULT_SUCCESS,
                   true);
+        } else {
+          // report stalls and transfer errors so the pending request does not wait forever
+          ep_dci = (int) event_data.tr_event.tc_ctrl_params.ep_dci;
+          ep_num = DCI2EP[ep_dci - 1];
+          hcd_event_xfer_complete(device_addr, ep_num, 0,
+                  (tr_event.tc_status_params.compl_code == (uint32_t)STALL_ERROR) ?
+                  XFER_RESULT_STALLED : XFER_RESULT_FAILED, true);
         }
         break;
 
