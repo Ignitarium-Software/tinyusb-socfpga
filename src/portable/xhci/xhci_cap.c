@@ -12,8 +12,8 @@
 
 #if CFG_TUH_ENABLED && defined(TUP_USBIP_XHCI)
 
-#include "xhci.h"
 #include "host/hcd.h"
+#include "xhci.h"
 
 /*
  * @brief read the host controller capability registers

@@ -12,8 +12,8 @@
 
 #if CFG_TUH_ENABLED && defined(TUP_USBIP_XHCI)
 
-#include "xhci_events.h"
 #include "host/hcd.h"
+#include "xhci_events.h"
 
 static void erdp_register_update(xer_event_ring_t *xer_ring,
         volatile xhci_runtime_regs_t *runtime);

@@ -28,7 +28,7 @@ extern "C" {
     tusb_int_handler(1, true);
   }
 
-  TU_ATTR_ALWAYS_INLINE static inline bool register_usb3ISR(void) {
+  TU_ATTR_ALWAYS_INLINE static inline bool register_usb3_isr(void) {
     int err;
 
     err = interrupt_register_isr(USB3_IRQn, usb3_isr, NULL);

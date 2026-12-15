@@ -14,11 +14,6 @@
 //--------------------------------------------------------------------+
 #include "host/hcd.h"
 #include "host/usbh.h"
-#include "host/usbh_pvt.h"
-
-#include <math.h>
-#include "tusb.h"
-#include "tusb_private.h"
 #include "xhci_common.h"
 
 typedef struct {
@@ -49,7 +44,7 @@ static int configure_xhci_max_slots(void) {
 
   if ((xhci->config.value & USB3_CONFIG_MAXSLOTSEN_MASK) == 0U) {
     TU_LOG1("Max Slot Enable Bit Not configurred Correctly\r\n");
-    return -EIO;
+    return -1;
   }
   return 0;
 }
@@ -85,7 +80,7 @@ static int wait_for_controller_ready(void) {
     return 0;
   }
 
-  return -ETIMEDOUT;
+  return -1;
 }
 
 static int xhci_reset(void) {
@@ -109,7 +104,7 @@ static int xhci_reset(void) {
 
   if (err_flag == 0U) {
     TU_LOG3("Timeout Occurred\r\n");
-    return -ETIMEDOUT;
+    return -1;
   }
 
   TU_LOG3("xHCI controller reset successful\r\n");
@@ -117,7 +112,7 @@ static int xhci_reset(void) {
 }
 
 bool xhci_init(void) {
-  TU_ASSERT((register_usb3ISR() == true));
+  TU_ASSERT((register_usb3_isr() == true));
 
   TU_ASSERT((init_hcd_params() == 0));
 
@@ -220,7 +215,7 @@ static bool hcd_send_address_cmd(void) {
 
   ret = init_input_device_context(&xhci_handle);
   if (ret != 0) {
-    TU_LOG1("XHCI Error -%d!!!\r\n", ret);
+    TU_LOG1("XHCI Error %d!!!\r\n", ret);
     return false;
   }
 

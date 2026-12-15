@@ -9,6 +9,8 @@
    manufacturer: Altera
 */
 
+#include <stdio.h>
+
 #include "bsp/board_api.h"
 #include "tusb.h"
 #include "socfpga_smmu.h"
@@ -17,8 +19,6 @@
 #include "socfpga_interrupt.h"
 
 #include "FreeRTOSConfig.h"
-
-#include <stdio.h>
 
 //--------------------------------------------------------------------+
 // setbuf() wrapper (linked with -Wl,--wrap=setbuf, see family.cmake)

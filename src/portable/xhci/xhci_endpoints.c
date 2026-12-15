@@ -12,11 +12,11 @@
 
 #if CFG_TUH_ENABLED && defined(TUP_USBIP_XHCI)
 
+#include "host/hcd.h"
 #include "xhci_doorbell.h"
 #include "xhci.h"
 #include "xhci_endpoints.h"
 #include "xhci_rings.h"
-#include "host/hcd.h"
 
 // Bulk endpoint transfer rings, statically allocated in cached memory and kept
 // coherent with hcd_dcache_clean() after the CPU writes TRBs. Each segment is
@@ -325,7 +325,7 @@ int xhci_parse_endpoint_descriptor(struct xhci_data *xhci_ptr,
 
     if (max_streams > 0U) {
       /* Stream support not enabled */
-      return -ENOTSUP;
+      return -1;
     } else {
       xhci_trb_t *enq_ptr;
       enq_ptr = init_ring_segment(_bulk_in_ring, EP_TRB_SEG_LENGTH);
@@ -357,7 +357,7 @@ int xhci_parse_endpoint_descriptor(struct xhci_data *xhci_ptr,
 
     if (max_streams > 0U) {
       /* Stream support not enabled */
-      return -ENOTSUP;
+      return -1;
     } else {
       enq_ptr = init_ring_segment(_bulk_out_ring, EP_TRB_SEG_LENGTH);
       xhci_ptr->msc_eps.ep_out.ep_tr_enq_ptr = enq_ptr;

@@ -81,7 +81,7 @@ typedef struct TU_ATTR_PACKED {
  * @params[in] xcr_ring reference to XHCI command ring structure
  * @return
  *  0 on successful command ring initialisation
- *  errno  on failure
+ *  -1 on failure
  */
 int xhci_crcr_init(xcr_command_ring_t *xcr_ring);
 

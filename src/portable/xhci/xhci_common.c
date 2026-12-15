@@ -11,15 +11,11 @@
 
 #if CFG_TUH_ENABLED && defined(TUP_USBIP_XHCI)
 
-#include <stdio.h>
 #include <stdint.h>
-#include <errno.h>
-#include <common/tusb_types.h>
-#include "tusb_config.h"
+#include "host/hcd.h"
 #include "xhci_commands.h"
 #include "xhci_events.h"
 #include "xhci_common.h"
-#include "host/hcd.h"
 
 #define XHCI_SPEED_SS    (4)
 #define XHCI_QUEUE_SZ    (10U)
@@ -40,7 +36,7 @@ int init_hcd_params(void) {
   xhci_queue = osal_queue_create(&xhci_event_params);
   if (xhci_queue == NULL) {
     TU_LOG1("Error in creating queue !!!\r\n");
-    return -ENOMEM;
+    return -1;
   }
   return 0;
 }
@@ -60,7 +56,7 @@ int wait_for_command_completion_event(struct xhci_data *xhci_ptr, int type) {
    */
   if (!osal_queue_receive(xhci_queue, &event, XHCI_CMD_TIMEOUT_MS)) {
     TU_LOG1("xHCI: command %d timed out\r\n", type);
-    return -ETIMEDOUT;
+    return -1;
   }
   TU_LOG2("CC event values are\r\n");
   TU_LOG2("pointer   : %lx\r\n", event.cmd_trb_ptr);

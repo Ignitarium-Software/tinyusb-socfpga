@@ -45,7 +45,7 @@ void reset_usb_port(uint8_t rhport);
  * @brief  initialize the HCD queue
  * @return
  *  0, if initialization is successful,
- *  errno, in case of any failure
+ *  -1, in case of any failure
  */
 int init_hcd_params(void);
 
@@ -55,8 +55,7 @@ int init_hcd_params(void);
  * @param[in[ type to specify the type of command completed by xHCI
  * @return
  *  - NO_ERROR, if command is executed succssfully
- *  - -1, if command completion event reports failure
- *  - -ETIMEDOUT, if the command did not complete in time
+ *  - -1, if command completion event reports failure or the command did not complete in time
  */
 int wait_for_command_completion_event(struct xhci_data *xhci_ptr, int type);
 

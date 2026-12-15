@@ -48,11 +48,10 @@
 
 #if CFG_TUH_ENABLED && defined(TUP_USBIP_XHCI)
 
-#include <string.h>
+#include "host/hcd.h"
 #include "xhci.h"
 #include "xhci_endpoints.h"
 #include "xhci_context.h"
-#include "host/hcd.h"
 
 //--------------------------------------------------------------------+
 // Context memory
@@ -115,15 +114,15 @@ int init_xhci_context_params(struct xhci_data *xhci_ptr) {
   xhci_ptr->dev_data.rh_port = 0U;
 
   if (alloc_dcbaa(xhci_ptr) != 0) {
-    return -ENOMEM;
+    return -1;
   }
 
   if (xhci_crcr_init(xhci_ptr->xcr_ring) != 0) {
-    return -ENOMEM;
+    return -1;
   }
 
   if (init_xhc_event_ring(xhci_ptr) != 0) {
-    return -ENOMEM;
+    return -1;
   }
 
   return 0;
@@ -187,7 +186,7 @@ int init_input_device_context(struct xhci_data *xhci_ptr) {
     default:
       /* resource unavalable, try again */
       TU_LOG1("XHCI - Device enumeration failed\r\n");
-      ret = -EAGAIN;
+      ret = -1;
       break;
   }
 

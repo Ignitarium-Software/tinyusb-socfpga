@@ -12,9 +12,9 @@
 
 #if CFG_TUH_ENABLED && defined(TUP_USBIP_XHCI)
 
+#include "host/hcd.h"
 #include "xhci_commands.h"
 #include "xhci_doorbell.h"
-#include "host/hcd.h"
 
 xhci_trb_t *get_cmdring_enq_ptr(xcr_command_ring_t *cmd_ring) {
   xhci_trb_t *enq_ptr = cmd_ring->xcr_enqueue_ptr;
