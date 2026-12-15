@@ -6,6 +6,9 @@
 #include <stdio.h>
 #include <string.h>
 
+// The ring code uses the controller base only in xhci_crcr_init(), which the fixture does not call
+#define USBBASE 0u
+
 #include "portable/xhci/xhci_rings.c"
 #include "portable/xhci/xhci_endpoints.c"
 #include "portable/xhci/xhci_events.h"

@@ -15,8 +15,6 @@
 #include "host/hcd.h"
 #include "xhci.h"
 
-#define XHCI_REG_BASE (0x11000000)
-
 //--------------------------------------------------------------------+
 // xHCI Rings
 //--------------------------------------------------------------------+
@@ -56,7 +54,7 @@ CFG_TUH_MEM_SECTION static xhci_trb_t _event_ring_seg[XHCI_EVENT_RING_SEG_LENGTH
 CFG_TUH_MEM_SECTION static xhci_erst_entry_t _erst[XHCI_EVENT_RING_TABLE_SZ] TU_ATTR_ALIGNED(64);
 
 int xhci_crcr_init(xcr_command_ring_t *xcr_ring) {
-  volatile xhci_regs_t *xhci = (volatile xhci_regs_t *)(uintptr_t) XHCI_REG_BASE;
+  volatile xhci_regs_t *xhci = (volatile xhci_regs_t *)(uintptr_t) USBBASE;
 
   xcr_ring->xcr_dequeue_ptr = init_ring_segment(_cmd_ring_seg, XHCI_CR_TRB_LEN);
 

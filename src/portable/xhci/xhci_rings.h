@@ -15,8 +15,6 @@
 #include "tusb_compiler.h"
 
 #define XHCI_EVENT_RING_TABLE_SZ    1U
-#define ERDP                        0x11001038U
-#define PORTSC                      0x11000420U
 
 /*
  * @struct  xhci_trb_t

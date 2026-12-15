@@ -13,6 +13,7 @@
 
 #include <stddef.h>
 #include <stdint.h>
+#include "tusb_option.h"
 #include "tusb_compiler.h"
 
 #ifdef __cplusplus
@@ -21,7 +22,9 @@ extern "C" {
 
 
 /* xHCI register macros moved from socfpga_usb3_reg.h. */
-#define USBBASE                                      (0x11000000U)
+#if CFG_TUSB_MCU == OPT_MCU_SOCFPGA
+#define USBBASE                                      (0x11000000U) /* Agilex 5 USB1 (USB3.1) xHCI base */
+#endif
 #define USB3_CAPLENGTH_CAPLENGTH_MASK                0x000000FFU
 #define USB3_HCSPARAMS1_MAXSLOTS_MASK                0x000000FFU
 #define USB3_HCSPARAMS1_MAXSLOTS_POS                 0U
