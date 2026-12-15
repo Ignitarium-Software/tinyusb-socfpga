@@ -246,6 +246,26 @@ static void test_bulk_64k_boundary(void) {
   assert(TRB_TYPE(&ring[1]) == EVENT_DATA_TRB);
 }
 
+// A zero-length transfer (ZLP) is one zero-length Normal TRB followed by the Event Data TRB
+static void test_bulk_zero_length(void) {
+  memset(&xhci, 0, sizeof(xhci));
+  usb_endpoint_descriptor_t desc = {7, 5, 0x02, 2, 512, 0};
+  assert(xhci_parse_endpoint_descriptor(&xhci, &desc) == 0);
+  xhci_trb_t *ring = xhci.msc_eps.ep_out.ep_tr_enq_ptr;
+
+  assert(endpoint_transfer(&xhci, 2, 0, data_buf, 0));
+  assert(TRB_TYPE(&ring[0]) == NORMAL_TRB);
+  assert(ring[0].status == 0u); // length 0, TD size 0
+  assert(TRB_BIT(&ring[0], CH_FLAG) == 1u);
+  assert(TRB_TYPE(&ring[1]) == EVENT_DATA_TRB);
+  assert(xhci.msc_eps.ep_out.ep_tr_enq_ptr == &ring[2]);
+
+  // the next transfer follows it
+  assert(endpoint_transfer(&xhci, 2, 0, data_buf, 31));
+  assert(TRB_TYPE(&ring[2]) == NORMAL_TRB);
+  assert((ring[2].status & 0x1FFFFu) == 31u);
+}
+
 // DCI = 1 for EP0, 2 * n + direction otherwise, for every endpoint number
 static void test_ep_dci(void) {
   assert(get_ep_dci(0x00) == 1u);
@@ -275,6 +295,7 @@ int main(void) {
   test_control_ring_wrap();
   test_bulk_ring_wrap();
   test_bulk_64k_boundary();
+  test_bulk_zero_length();
   test_ep_dci();
   test_xfer_result();
   puts("xhci rings: all tests passed");

@@ -206,7 +206,8 @@ static void fill_endpoint_transfer_ring(struct ep_priv *ep_ctx, void *buffer,
   bytes_pending = len;
   addr = (uint64_t)buffer;
 
-  for (bytes_xferred = 0U; bytes_xferred < total_bytes;
+  /* a zero-length transfer (ZLP) still needs one zero-length Normal TRB: run the loop once */
+  for (bytes_xferred = 0U; (bytes_xferred < total_bytes) || ((total_bytes == 0U) && !last_trb);
           bytes_xferred += trb_transfer_len) {
     ep_pcs_flag = ep_ctx->pcs_flag;
     status_field = 0U;
