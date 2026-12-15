@@ -79,7 +79,8 @@ void reset_xhci_port(uint8_t rhport) {
           (op_reg.xhci_op_base + PORTSC_REG_OFFSET +
            (0x10U * ((uint64_t) rhport - 1UL)));
 
-  portsc->value |= USB3_PORTSC_20_PR_MASK;
+  /* neutral value: writing back the RW1C change bits or PED would clear or disable them */
+  portsc->value = (portsc->value & ~PORTSC_CLEAR_FLAGS) | USB3_PORTSC_20_PR_MASK;
   TU_LOG3("xHCI port reset initiated on port : %d\r\n", rhport);
 }
 
@@ -236,7 +237,8 @@ void xhci_warm_reset(uint8_t rhport) {
           (op_reg.xhci_op_base + PORTSC_REG_OFFSET +
            (0x10U * ((uint64_t) rhport - 1UL)));
 
-  portsc->value |= USB3_PORTSC_30_WPR_MASK;
+  /* neutral value: writing back the RW1C change bits or PED would clear or disable them */
+  portsc->value = (portsc->value & ~PORTSC_CLEAR_FLAGS) | USB3_PORTSC_30_WPR_MASK;
 }
 
 #endif
