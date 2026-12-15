@@ -222,6 +222,11 @@ static void fill_endpoint_transfer_ring(struct ep_priv *ep_ctx, void *buffer,
       trb_transfer_len = total_bytes - bytes_xferred;
     }
 
+    /* a TRB data buffer must not cross a 64 KB boundary (xHCI 4.11.7.1): the rest goes in the next TRB */
+    if (trb_transfer_len > (MAX_TRB_LEN - (uint32_t) (addr & (MAX_TRB_LEN - 1U)))) {
+      trb_transfer_len = MAX_TRB_LEN - (uint32_t) (addr & (MAX_TRB_LEN - 1U));
+    }
+
     if ((bytes_xferred + trb_transfer_len) < total_bytes) {
       end_ctrl_flags |= (1U << CH_FLAG);
     }
@@ -235,7 +240,7 @@ static void fill_endpoint_transfer_ring(struct ep_priv *ep_ctx, void *buffer,
     td_size = get_td_size(bytes_xferred, trb_transfer_len, total_bytes,
             e_mps, last_trb);
 
-    status_field |= (td_size << 16);
+    status_field |= (td_size << 17); /* TD Size is bits 21:17, after the 17-bit transfer length */
     status_field |= trb_transfer_len;
 
     end_ctrl_flags |= ((uint32_t)  NORMAL_TRB << TRB_FIELD);

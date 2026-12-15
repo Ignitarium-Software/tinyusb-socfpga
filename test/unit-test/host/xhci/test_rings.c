@@ -199,6 +199,53 @@ static void test_bulk_ring_wrap(void) {
   }
 }
 
+// A buffer crossing a 64 KB boundary is split there into chained Normal TRBs, with the TD size
+// (packets left after each TRB) counting a packet the boundary splits as remaining
+static uint8_t span_buf[3u * 0x10000u];
+
+static void check_boundary_split(uint32_t offset, uint32_t len, uint32_t first_len, uint32_t first_td_size) {
+  memset(&xhci, 0, sizeof(xhci));
+  usb_endpoint_descriptor_t desc = {7, 5, 0x81, 2, 512, 0};
+  assert(xhci_parse_endpoint_descriptor(&xhci, &desc) == 0);
+  xhci_trb_t *ring = xhci.msc_eps.ep_in.ep_tr_enq_ptr;
+
+  // a buffer address with the given offset below a 64 KB boundary
+  uintptr_t base = ((uintptr_t) span_buf + 0xFFFFu) & ~(uintptr_t) 0xFFFFu;
+  uint8_t *buf = (uint8_t *) (base + 0x10000u - offset);
+
+  assert(endpoint_transfer(&xhci, 1, 1, buf, len));
+
+  assert(TRB_TYPE(&ring[0]) == NORMAL_TRB);
+  assert(ring[0].buffer == (uint64_t) (uintptr_t) buf);
+  assert((ring[0].status & 0x1FFFFu) == first_len);
+  assert((ring[0].status >> 17) == first_td_size);
+  assert(TRB_BIT(&ring[0], CH_FLAG) == 1u);
+
+  assert(TRB_TYPE(&ring[1]) == NORMAL_TRB);
+  assert(ring[1].buffer == (uint64_t) (uintptr_t) (base + 0x10000u)); // starts on the boundary
+  assert((ring[1].status & 0x1FFFFu) == len - first_len);
+  assert((ring[1].status >> 17) == 0u); // last TRB of the TD
+  assert(TRB_BIT(&ring[1], CH_FLAG) == 1u);
+
+  assert(TRB_TYPE(&ring[2]) == EVENT_DATA_TRB);
+  assert(xhci.msc_eps.ep_in.ep_tr_enq_ptr == &ring[3]);
+}
+
+static void test_bulk_64k_boundary(void) {
+  check_boundary_split(0x800u, 4096u, 0x800u, 4u); // 4 of 8 packets left
+  check_boundary_split(0x100u, 1024u, 0x100u, 2u); // boundary inside the first packet: 2 left
+
+  // a buffer ending exactly on the boundary stays in one TRB
+  memset(&xhci, 0, sizeof(xhci));
+  usb_endpoint_descriptor_t desc = {7, 5, 0x81, 2, 512, 0};
+  assert(xhci_parse_endpoint_descriptor(&xhci, &desc) == 0);
+  xhci_trb_t *ring = xhci.msc_eps.ep_in.ep_tr_enq_ptr;
+  uintptr_t base = ((uintptr_t) span_buf + 0xFFFFu) & ~(uintptr_t) 0xFFFFu;
+  assert(endpoint_transfer(&xhci, 1, 1, (uint8_t *) (base + 0x10000u - 512u), 512u));
+  assert((ring[0].status & 0x1FFFFu) == 512u);
+  assert(TRB_TYPE(&ring[1]) == EVENT_DATA_TRB);
+}
+
 // DCI = 1 for EP0, 2 * n + direction otherwise, for every endpoint number
 static void test_ep_dci(void) {
   assert(get_ep_dci(0x00) == 1u);
@@ -227,6 +274,7 @@ int main(void) {
   test_control_out();
   test_control_ring_wrap();
   test_bulk_ring_wrap();
+  test_bulk_64k_boundary();
   test_ep_dci();
   test_xfer_result();
   puts("xhci rings: all tests passed");

@@ -40,7 +40,7 @@
 #define SETUP_STAGE_DIR_IN      (3U) /* !< xhci setup stage direction is IN*/
 
 #define ROUNDUP(x, y)      (((x) + (y) - 1U) / (y))
-#define ROUNDDOWN(x, y)    (((x) + (y)) / (y))
+#define ROUNDDOWN(x, y)    ((x) / (y))
 #define MIN(x, y)          (((x) < (y)) ? (x): (y))
 #define MAX_TD_SIZE    (31U)
 
