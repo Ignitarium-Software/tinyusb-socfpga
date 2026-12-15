@@ -271,6 +271,9 @@ void hcd_port_reset_end(uint8_t rhport) {
     return;
   }
 
+  // a failed attempt releases the slot and clears rh_port; a retry has no new attach event to set it
+  xhci_handle.dev_data.rh_port = rhport;
+
   if (!hcd_enable_slot()) {
     TU_LOG1("xHCI: Enable Slot failed\r\n");
     return;
