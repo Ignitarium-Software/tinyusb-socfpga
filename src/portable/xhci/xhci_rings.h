@@ -48,6 +48,7 @@ typedef struct TU_ATTR_PACKED {
   xhci_trb_t *xcr_enqueue_ptr;    /* !< xhci command ring enqueue pointer*/
   xhci_trb_t *xcr_dequeue_ptr;    /* !< xhci command ring dequeue pointer*/
   uint8_t xcr_ccs_flag;           /* !< xhci command ring consumer cycle state flag*/
+  xhci_trb_t *xcr_cmd_trb;        /* !< TRB of the last command issued, matched by its completion */
 
 } xcr_command_ring_t;
 

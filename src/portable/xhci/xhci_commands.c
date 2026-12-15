@@ -35,6 +35,7 @@ xhci_trb_t *get_cmdring_enq_ptr(xcr_command_ring_t *cmd_ring) {
     }
   }
 
+  cmd_ring->xcr_cmd_trb = enq_ptr;
   return enq_ptr;
 }
 

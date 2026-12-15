@@ -22,6 +22,8 @@
 
 /* xHCI gives commands no time bound; 5 s is the Linux xHCI driver's default command timeout */
 #define XHCI_CMD_TIMEOUT_MS  (5000U)
+/* wait for the Command Ring Stopped completion that follows an abort */
+#define XHCI_CMD_STOP_TIMEOUT_MS  (100U)
 
 /* tinyusb specific queue initialization method */
 OSAL_QUEUE_DEF(usbh_int_set, xhci_event_params, XHCI_QUEUE_SZ, xcc_event_t);
@@ -45,6 +47,35 @@ static inline uint32_t cc_event_code(xcc_event_t const *event) {
   return (event->status_field & 0xff000000U) >> 24;
 }
 
+/*
+ * Abort the command the controller is still running (xHCI 4.6.1.2), so it cannot complete later
+ * and interfere with the next command. The controller completes it as Command Aborted, stops the
+ * ring at the next TRB and posts Command Ring Stopped; both completions are consumed here. The
+ * next command restarts the ring with its doorbell.
+ */
+static void abort_command(struct xhci_data *xhci_ptr) {
+  volatile xhci_regs_t *xhci = (volatile xhci_regs_t *)(uintptr_t) USBBASE;
+  xcc_event_t event;
+  uint32_t ms = 0;
+
+  xhci->crcr_lo.ca = 1U;
+  while (xhci->crcr_lo.crr != 0U) {
+    if (ms++ >= XHCI_CMD_TIMEOUT_MS) {
+      TU_LOG1("xHCI: command ring did not stop\r\n");
+      return;
+    }
+    osal_task_delay(1);
+  }
+
+  while (osal_queue_receive(xhci_queue, &event, XHCI_CMD_STOP_TIMEOUT_MS)) {
+    if (cc_event_code(&event) == (uint32_t) COMMAND_RING_STOPPED) {
+      xhci_ptr->xcr_ring->xcr_dequeue_ptr = (xhci_trb_t*) (event.cmd_trb_ptr);
+      return;
+    }
+  }
+  TU_LOG1("xHCI: no Command Ring Stopped completion\r\n");
+}
+
 int wait_for_command_completion_event(struct xhci_data *xhci_ptr, int type) {
   xcc_event_t event = {0};
   uint32_t cc;
@@ -54,10 +85,21 @@ int wait_for_command_completion_event(struct xhci_data *xhci_ptr, int type) {
    * SET_ADDRESS on the wire. Bound the wait so a device that never completes the handshake
    * cannot block the usbh task.
    */
-  if (!osal_queue_receive(xhci_queue, &event, XHCI_CMD_TIMEOUT_MS)) {
-    TU_LOG1("xHCI: command %d timed out\r\n", type);
-    return -1;
-  }
+  /*
+   * A command that timed out can still complete later. Its completion must not be taken for
+   * this command's: skip completions of any other command TRB.
+   */
+  const uint64_t cmd_trb = (uint64_t) (uintptr_t) xhci_ptr->xcr_ring->xcr_cmd_trb;
+  do {
+    if (!osal_queue_receive(xhci_queue, &event, XHCI_CMD_TIMEOUT_MS)) {
+      TU_LOG1("xHCI: command %d timed out, aborting it\r\n", type);
+      abort_command(xhci_ptr);
+      return -1;
+    }
+    if (event.cmd_trb_ptr != cmd_trb) {
+      TU_LOG1("xHCI: dropping a stale command completion\r\n");
+    }
+  } while (event.cmd_trb_ptr != cmd_trb);
   TU_LOG2("CC event values are\r\n");
   TU_LOG2("pointer   : %lx\r\n", event.cmd_trb_ptr);
   TU_LOG2("Status field  : %x\r\n", event.status_field);
