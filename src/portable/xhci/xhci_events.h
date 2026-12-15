@@ -139,7 +139,8 @@ typedef union {
 /* Structure to store the event ring parameters */
 typedef struct {
   uint32_t rhport;        /* !< root hub port id of the device*/
-  int dev_attach_flag;    /* !< 1 indicated device attach,  0 indicated device detach */
+  int dev_attach_flag;    /* !< 1: device attach, -1: device detach, 0: nothing to report (no connect change,
+                               e.g. a port reset or warm reset change only) */
 } xhci_psceg_params_t;
 
 /*
