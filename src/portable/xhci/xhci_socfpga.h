@@ -8,6 +8,8 @@
 #ifndef TUSB_XHCI_SOCFPGA_H_
 #define TUSB_XHCI_SOCFPGA_H_
 
+#include "tusb_option.h"
+
 #ifdef __cplusplus
 extern "C" {
 #endif
@@ -21,7 +23,6 @@ extern "C" {
   #include "xhci_commands.h"
   #include "xhci_endpoints.h"
   #include "xhci_doorbell.h"
-#endif
 
   static void usb3_isr(void *arg) {
     (void) arg;
@@ -43,6 +44,7 @@ extern "C" {
 
     return true;
   }
+#endif // CFG_TUSB_MCU == OPT_MCU_SOCFPGA
 
 #ifdef __cplusplus
 }
